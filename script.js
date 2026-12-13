@@ -14,7 +14,7 @@
     root.dataset.theme = theme;
     themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
     themeButton.setAttribute('aria-label', theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
-    themeMeta.content = theme === 'dark' ? '#22231e' : '#f4f0e7';
+    themeMeta.content = theme === 'dark' ? '#191c19' : '#f7f5f0';
     if (save) { try { localStorage.setItem('mk-resume-theme', theme); localStorage.setItem('theme', theme); } catch (_) {} }
     syncGameTheme();
   }
@@ -24,7 +24,7 @@
   gameFrame.addEventListener('load', syncGameTheme);
   function setMenu(open) { mobileMenu.hidden = !open; menuButton.setAttribute('aria-expanded', String(open)); menuButton.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню'); menuButton.querySelector('use').setAttribute('href', open ? '#i-close' : '#i-menu'); }
   menuButton.addEventListener('click', () => setMenu(mobileMenu.hidden));
-  mobileMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+  document.querySelectorAll('.site-header a').forEach(link => link.addEventListener('click', () => setMenu(false)));
   document.addEventListener('click', e => { if (!mobileMenu.hidden && !e.target.closest('.site-header')) setMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mobileMenu.hidden) { setMenu(false); menuButton.focus(); } });
   matchMedia('(min-width: 901px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
@@ -62,17 +62,26 @@
   gameDialog.addEventListener('close', () => gameButtons.forEach(button => button.setAttribute('aria-expanded', 'false')));
   window.addEventListener('message', e => { if (e.source !== gameFrame.contentWindow) return; if (e.data?.type === 'mk-close-game') closeDialog(document.getElementById('gameModal')); if (e.data?.type === 'mk-game-ready') syncGameTheme(); });
   const screenshotButton = document.getElementById('openAgentScreenshot');
-  screenshotButton.addEventListener('click', () => { const dialog = document.getElementById('agentScreenshotModal'); const image = dialog.querySelector('img'); if (!image.getAttribute('src')) image.src = image.dataset.src; openDialog(dialog); });
-  // Если файлы пока не скопированы, показываем типографику и схему вместо битых изображений.
-  // Имена face.jpg, output.webp и resume.pdf остаются прежними.
-  document.querySelectorAll('[data-optional-image]').forEach(image => {
-    const loaded = () => { image.hidden = false; image.classList.add('is-loaded'); if (image.closest('.portrait-media')) image.previousElementSibling.hidden = true; if (image.closest('.project-screenshot')) { screenshotButton.hidden = false; document.getElementById('agentMap').hidden = true; } };
-    const failed = () => { image.hidden = true; if (image.closest('.project-screenshot')) { screenshotButton.hidden = true; document.getElementById('agentMap').hidden = false; } };
-    image.addEventListener('load', loaded);
-    image.addEventListener('error', failed);
-    image.loading = 'eager';
-    if (image.complete) image.naturalWidth ? loaded() : failed();
-  });
+  const demo = document.getElementById('agentScreenshotModal');
+  const video = demo.querySelector('video');
+  if (video.canPlayType('video/webm; codecs="vp9"')) {
+    screenshotButton.setAttribute('aria-haspopup', 'dialog');
+    screenshotButton.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openDialog(demo);
+      if (!video.src) video.src = 'agent-demo.webm';
+      video.play().catch(() => { /* Playback can still be started with native controls. */ });
+    });
+    demo.addEventListener('close', () => {
+      video.pause();
+      video.currentTime = 0;
+    });
+  }
+
+  const portrait = document.querySelector('.portrait-image');
+  portrait.addEventListener('error', () => { portrait.hidden = true; });
+  if (portrait.complete && !portrait.naturalWidth) portrait.hidden = true;
   const emailButton = document.getElementById('copy-email');
   emailButton.addEventListener('click', async () => {
     const text = 'maks_k77@mail.ru';
@@ -85,17 +94,44 @@
   const navLinks = [...document.querySelectorAll('[data-nav]')];
   const sections = navLinks.map(a => document.querySelector(a.hash));
   const progress = document.getElementById('progressBar');
+  const header = document.querySelector('.site-header');
+  const assistant = document.getElementById('assistant');
   let scheduled = false;
   function updateScroll() {
     const total = root.scrollHeight - innerHeight;
     progress.style.transform = `scaleX(${total > 0 ? Math.min(1, Math.max(0, scrollY / total)) : 0})`;
     let active = '';
     sections.forEach(section => { if (section.getBoundingClientRect().top <= 180) active = section.id; });
-    if (document.getElementById('contacts').getBoundingClientRect().top <= 180) active = '';
+    header.classList.toggle('scrolled', scrollY > 8);
+    if (assistant.getBoundingClientRect().top <= 180 || scrollY >= total - 1) active = '';
     navLinks.forEach(link => { if (link.hash === '#' + active) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); });
     scheduled = false;
   }
   addEventListener('scroll', () => { if (!scheduled) { requestAnimationFrame(updateScroll); scheduled = true; } }, { passive: true });
   addEventListener('resize', updateScroll, { passive: true });
+  document.querySelectorAll('.career-entry details').forEach(el => el.addEventListener('toggle', updateScroll));
+  addEventListener('load', updateScroll);
   updateScroll();
+
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  if (motion.matches && !location.hash && scrollY === 0) {
+    const numbers = Array.from(document.querySelectorAll('[data-count]'), el => ({ el, value: Number(el.textContent) }));
+    const start = performance.now();
+    function count(now) {
+      const fraction = motion.matches ? Math.min(1, Math.max(0, (now - start) / 350)) : 1;
+      for (const { el, value } of numbers) el.textContent = Math.round(value * (1 - (1 - fraction) ** 3));
+      if (fraction < 1) requestAnimationFrame(count);
+    }
+    requestAnimationFrame(count);
+  }
+  if (motion.matches && 'IntersectionObserver' in window) {
+    const reveal = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('arrived');
+        reveal.unobserve(entry.target);
+      }
+    });
+    document.querySelectorAll('.section-heading, .career-entry, .assistant-section').forEach(el => reveal.observe(el));
+  }
 })();

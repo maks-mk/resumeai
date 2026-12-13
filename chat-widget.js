@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const launcher = document.getElementById('chat-toggle');
+  const launchers = document.querySelectorAll('[data-open-chat]');
   const widget = document.getElementById('chat-widget');
   const close = document.getElementById('chat-close');
   const input = document.getElementById('chat-input');
@@ -12,9 +12,16 @@
   let started = false;
   let activeController;
   const API_URL = window.MK_CHAT_API_URL || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8000/chat' : 'https://maksresume.onrender.com/chat');
-  launcher.addEventListener('click', () => { window.ResumeUI.openDialog(widget); launcher.setAttribute('aria-expanded', 'true'); if (!waiting) input.focus(); });
+  launchers.forEach(button => button.addEventListener('click', () => {
+    window.ResumeUI.openDialog(widget);
+    document.getElementById('chat-toggle').setAttribute('aria-expanded', 'true');
+    if (waiting) return;
+    if (button.hasAttribute('data-question')) sendMessage(button.textContent.trim());
+    else input.focus();
+  }));
   close.addEventListener('click', () => window.ResumeUI.closeDialog(widget));
-  widget.addEventListener('close', () => { launcher.setAttribute('aria-expanded', 'false'); if (!document.querySelector('dialog[open]')) launcher.focus(); });
+  // The native dialog restores focus to whichever button opened it.
+  widget.addEventListener('close', () => document.getElementById('chat-toggle').setAttribute('aria-expanded', 'false'));
   function scrollBottom() { messages.scrollTop = messages.scrollHeight; }
   function setWaiting(state) { waiting = state; send.disabled = state; input.disabled = state; messages.setAttribute('aria-busy', String(state)); status.textContent = state ? 'Готовлю ответ…' : 'Об опыте, навыках и проектах'; send.setAttribute('aria-label', state ? 'Ожидание ответа' : 'Отправить сообщение'); }
   function safeFormat(text) { return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); }
@@ -25,13 +32,13 @@
     if (role === 'user') bubble.textContent = text; else bubble.innerHTML = safeFormat(text);
     item.append(author, bubble); messages.appendChild(item); scrollBottom(); return { item, bubble };
   }
-  document.querySelectorAll('[data-question]').forEach(button => button.addEventListener('click', () => { input.value = button.dataset.question; sendMessage(); }));
+  widget.querySelectorAll('[data-question]').forEach(button => button.addEventListener('click', () => sendMessage(button.dataset.question)));
   form.addEventListener('submit', e => { e.preventDefault(); sendMessage(); });
-  async function sendMessage() {
+  async function sendMessage(question) {
     if (waiting) return;
-    const text = input.value.trim(); if (!text) return;
+    const text = question || input.value.trim(); if (!text) return;
     if (!started) { messages.replaceChildren(); started = true; }
-    append('user', text); input.value = ''; setWaiting(true);
+    append('user', text); if (!question) input.value = ''; setWaiting(true);
     const loading = document.createElement('div'); loading.className = 'chat-loading'; loading.textContent = 'Ассистент готовит ответ…'; messages.appendChild(loading); scrollBottom();
     const controller = new AbortController(); activeController = controller;
     const timeout = setTimeout(() => controller.abort(), 45000);
