@@ -117,6 +117,7 @@ h1 {font-size:clamp(56px,6.55vw,88px); line-height:1.03; margin:18px 0 24px; let
 .facts-list>div:last-child {padding-bottom:0}
 .facts-list dt {color:var(--muted)}
 .facts-list dd {font-weight:550}
+.language-list span {display:block}
 .career-entry,.skill-row {border-top:1px solid var(--line); padding-block:28px}
 .career-entry:last-child {padding-bottom:0}
 .career-date {padding-top:4px; color:var(--muted); font-size:15px; font-variant-numeric:tabular-nums}

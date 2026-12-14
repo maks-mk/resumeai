@@ -25,6 +25,10 @@ resumeai_backend/
 
 # Virtual Environments
 .env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
 .venv
 env/
 venv/
@@ -39,6 +43,14 @@ venv.bak/
 .vscode/
 .idea/
 
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
 # Project specific
 mcp_config_secret.json
 .agent_history
+/.agent_state/
+/data/
+/output.webp
