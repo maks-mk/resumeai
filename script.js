@@ -64,13 +64,13 @@
   const screenshotButton = document.getElementById('openAgentScreenshot');
   const demo = document.getElementById('agentScreenshotModal');
   const video = demo.querySelector('video');
-  if (video.canPlayType('video/webm; codecs="vp9"')) {
+  if (video.canPlayType('video/mp4; codecs="avc1.42E01E"')) {
     screenshotButton.setAttribute('aria-haspopup', 'dialog');
     screenshotButton.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       openDialog(demo);
-      if (!video.src) video.src = 'agent-demo.webm';
+      if (!video.src) video.src = 'kgb-agent-intro.mp4';
       video.play().catch(() => { /* Playback can still be started with native controls. */ });
     });
     demo.addEventListener('close', () => {
